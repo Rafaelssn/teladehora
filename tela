@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Contas Médicas — Unimed Teresina</title>
+  <style>
+    :root{
+      --unimed-green: #2f9b3e;
+      --bg: var(--unimed-green);
+      --text: #ffffff;
+      --muted: rgba(255,255,255,0.85);
+      --shadow: 0 8px 24px rgba(0,0,0,0.35);
+      --font-sans: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      background: linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 80%, black 10%));
+      font-family: var(--font-sans);
+      color:var(--text);
+    }
+
+    .stage{
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      box-sizing:border-box;
+    }
+
+    .card{
+      width: 100%;
+      max-width: 1600px;
+      height: 72%;
+      background: rgba(255,255,255,0.04);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      display:flex;
+      align-items:stretch;
+      overflow:hidden;
+      min-height: 360px;
+    }
+
+    .left{
+      flex:1 1 45%;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      padding:28px 28px;
+      justify-content:center;
+    }
+
+    .logo-text{
+      display:flex;
+      flex-direction:column;
+      align-items:flex-start;
+      gap:8px;
+    }
+
+    .logo-text .main{
+      font-size:64px;
+      font-weight:800;
+      letter-spacing:1px;
+      text-transform:uppercase;
+      color:#fff;
+    }
+
+    .logo-text .sub{
+      font-size:28px;
+      font-weight:500;
+      color:var(--muted);
+    }
+
+    .right{
+      flex:0 0 48%;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      padding:20px 28px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+    }
+
+    .clock{
+      text-align:center;
+      color:var(--text);
+    }
+
+    .time{
+      font-size:120px;
+      font-weight:700;
+      line-height:0.92;
+      display:inline-block;
+      vertical-align:middle;
+    }
+
+    .seconds{
+      font-size:36px;
+      font-weight:600;
+      opacity:0.95;
+      margin-left:12px;
+      vertical-align:top;
+      transform:translateY(8px);
+    }
+
+    .date{
+      margin-top:12px;
+      font-size:22px;
+      color:var(--muted);
+    }
+
+    .weather{
+      margin-top:20px;
+      font-size:22px;
+      color:var(--muted);
+      line-height:1.35;
+      text-align:center;
+    }
+
+    #alerta {
+      margin-top:15px;
+      padding: 10px 20px;
+      font-size:24px;
+      font-weight:700;
+      color: #fff;
+      background: rgba(255,0,0,0.85);
+      border-radius: 8px;
+      animation: blink 1s infinite;
+      display: none;
+    }
+
+    @keyframes blink {
+      0%,50%,100%{opacity:1;}
+      25%,75%{opacity:0;}
+    }
+
+    @media (max-width:1000px){
+      .card{flex-direction:column; height:auto; padding:16px;}
+      .left, .right{flex:unset; width:100%;}
+      .time{font-size:72px;}
+      .seconds{font-size:22px; transform:translateY(4px);}
+      .date{font-size:18px;}
+      .logo-text .main{font-size:48px;}
+      .logo-text .sub{font-size:20px;}
+      .weather{font-size:18px;}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="stage">
+    <div class="card">
+      <div class="left">
+        <div class="logo-text">
+          <div class="main">Contas Médicas</div>
+          <div class="sub">Unimed Teresina</div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="clock">
+          <div>
+            <span class="time" id="timeText">00:00</span>
+            <span class="seconds" id="secText">00</span>
+          </div>
+          <div class="date" id="dateText"></div>
+          <div id="alerta"></div>
+          <div class="weather" id="weather">🌥️ Carregando temperatura...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function pad(n){ return n<10 ? "0"+n : n; }
+
+    // RELÓGIO
+    function updateClock(){
+      const now = new Date();
+      document.getElementById('timeText').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      document.getElementById('secText').textContent = pad(now.getSeconds());
+      const opts = { weekday:"long", day:"2-digit", month:"long", year:"numeric" };
+      const d = now.toLocaleDateString("pt-BR", opts);
+      document.getElementById("dateText").textContent = d.charAt(0).toUpperCase()+d.slice(1);
+    }
+    updateClock();
+    setInterval(updateClock,1000);
+
+    // ALERTAS INTERVALO
+    const intervalos = [
+      { inicio: "11:00", fim: "12:00", texto: "Intervalo 11h - 12h" },
+      { inicio: "12:00", fim: "13:00", texto: "Intervalo 12h - 13h" }
+    ];
+    const alerta = document.getElementById("alerta");
+
+    function checkIntervalo(){
+      const now = new Date();
+      const horaAtual = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      let ativado = false;
+
+      for(const i of intervalos){
+        if(horaAtual >= i.inicio && horaAtual < i.fim){
+          const fim = new Date();
+          fim.setHours(+i.fim.split(":")[0], +i.fim.split(":")[1],0,0);
+          const diff = Math.max(0,(fim-now)/1000|0);
+          alerta.textContent = `${i.texto} — ${pad(diff/60|0)}:${pad(diff%60)}`;
+          alerta.style.display = "block";
+          ativado = true;
+          break;
+        }
+      }
+      if(!ativado) alerta.style.display="none";
+    }
+    checkIntervalo();
+    setInterval(checkIntervalo,1000);
+
+    /* 🌡️ TEMPERATURA SIMPLES — wttr.in + tradução automática */
+    async function getWeather(){
+      const el = document.getElementById("weather");
+      try{
+        el.textContent = "⏳ Carregando temperatura...";
+        const res = await fetch("https://wttr.in/Teresina?format=j1",{cache:"no-store"});
+        if(!res.ok) throw 0;
+        const data = await res.json();
+
+        const cond = data.current_condition?.[0];
+        const temp = cond?.temp_C;
+        let desc = cond?.weatherDesc?.[0]?.value || "";
+
+        // Tradução automática básica
+        const trad = {
+          "Sunny": "Ensolarado",
+          "Partly cloudy": "Parcialmente nublado",
+          "Cloudy": "Nublado",
+          "Overcast": "Nublado",
+          "Patchy rain possible": "Possibilidade de chuva",
+          "Light rain": "Chuva leve",
+          "Moderate rain": "Chuva moderada",
+          "Heavy rain": "Chuva forte",
+          "Thunderstorm": "Trovoadas",
+          "Fog": "Névoa"
+        };
+        desc = trad[desc] || desc;
+
+        // Ícone pelo tempo
+        const d = desc.toLowerCase();
+        let icon = "🌥️";
+        if(d.includes("sol") || d.includes("ensolarado")) icon="☀️";
+        if(d.includes("nubl")) icon="☁️";
+        if(d.includes("chuva")) icon="🌧️";
+        if(d.includes("trovoadas") || d.includes("tempest")) icon="⛈️";
+        if(d.includes("névoa")) icon="🌫️";
+
+        el.textContent = `${icon} ${temp}°C — ${desc}`;
+      }catch{
+        el.textContent="Não foi possível obter o clima ☁️";
+      }
+    }
+    getWeather();
+    setInterval(getWeather,5*60*1000);
+  </script>
+
+</body>
+</html>
